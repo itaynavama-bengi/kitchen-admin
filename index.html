@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ניהול המטבח של איתי</title>
+  <!-- הקובץ שמאפשר "להתקין" את האפליקציה בטלפון ובמחשב -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#572b13">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <!-- אותו גופן כמו באתר המתכונים -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- פס עליון: שם האפליקציה ומצב הסנכרון -->
+  <header class="topbar">
+    <div class="topbar-title">
+      <div id="appName">ניהול המטבח של איתי</div>
+      <div id="appSub" class="muted"></div>
+    </div>
+    <button id="syncBtn" class="sync" title="סנכרון">●</button>
+  </header>
+
+  <!-- כאן מוצג המסך הנוכחי. app.js ממלא את זה -->
+  <main id="view"></main>
+
+  <!-- תפריט תחתון. בשלבים הבאים יתווספו אליו: הודעות, מתכונים, אינסטגרם -->
+  <nav class="tabs" id="tabs">
+    <button data-tab="home">🏠<span>בית</span></button>
+    <button data-tab="ideas">💡<span>רעיונות</span></button>
+    <button data-tab="settings">⚙️<span>הגדרות</span></button>
+  </nav>
+
+  <!-- חלון קופץ כללי (עריכת רעיון וכו') -->
+  <div id="sheet" class="sheet hidden">
+    <div class="sheet-box">
+      <button class="sheet-close" id="sheetClose">✕</button>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- הודעה קצרה שמופיעה לרגע בתחתית -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- קובץ לבחירת גיבוי לטעינה (מוסתר, נפתח מכפתור בהגדרות) -->
+  <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+
+  <script src="app.js"></script>
+</body>
+</html>
