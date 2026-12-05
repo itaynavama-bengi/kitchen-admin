@@ -6,22 +6,47 @@
   <title>ניהול המטבח של איתי</title>
   <!-- הקובץ שמאפשר "להתקין" את האפליקציה בטלפון ובמחשב -->
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#572b13">
+  <meta name="theme-color" content="#1d120b">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <!-- אותו גופן כמו באתר המתכונים -->
+  <!-- גופנים: Secular One לכותרות, Assistant לטקסט, IBM Plex Mono למספרים -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=IBM+Plex+Mono:wght@500&family=Secular+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- פס עליון: שם האפליקציה ומצב הסנכרון -->
+  <!-- ספריית האייקונים: מוגדרים פעם אחת כאן, ומשתמשים בהם בכל מקום עם <use> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+      <symbol id="i-idea" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+      <symbol id="i-insight" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5"/></symbol>
+      <symbol id="i-add" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></symbol>
+      <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="m8 6 1.5-2h5L16 6"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14 7l3 3"/></symbol>
+      <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6l-7 4zM17 9a4 4 0 0 1 0 6"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM8 20a3 3 0 0 1-3-3"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- פס עליון: הלוגו, שם האפליקציה, ומצב הסנכרון -->
   <header class="topbar">
+    <img class="logo" src="icons/icon-192.png" alt="">
     <div class="topbar-title">
-      <div id="appName">ניהול המטבח של איתי</div>
-      <div id="appSub" class="muted"></div>
+      <div id="appName">ניהול המטבח</div>
+      <div id="appSub">של איתי</div>
     </div>
-    <button id="syncBtn" class="sync" title="סנכרון">●</button>
+    <button id="syncBtn" class="sync local" title="סנכרון"><i class="led"></i><span id="syncLabel">במכשיר</span></button>
   </header>
 
   <!-- כאן מוצג המסך הנוכחי. app.js ממלא את זה -->
@@ -29,21 +54,21 @@
 
   <!-- תפריט תחתון. בשלבים הבאים יתווספו אליו: הודעות, מתכונים, אינסטגרם -->
   <nav class="tabs" id="tabs">
-    <button data-tab="home">🏠<span>בית</span></button>
-    <button data-tab="ideas">💡<span>רעיונות</span></button>
-    <button data-tab="settings">⚙️<span>הגדרות</span></button>
+    <button data-tab="home"><svg class="i"><use href="#i-home"/></svg><span>בית</span></button>
+    <button data-tab="ideas"><svg class="i"><use href="#i-idea"/></svg><span>רעיונות</span><em class="badge" id="badge" hidden>0</em></button>
+    <button data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span>הגדרות</span></button>
   </nav>
 
   <!-- חלון קופץ כללי (עריכת רעיון וכו') -->
   <div id="sheet" class="sheet hidden">
     <div class="sheet-box">
-      <button class="sheet-close" id="sheetClose">✕</button>
+      <button class="sheet-close" id="sheetClose" aria-label="סגור">✕</button>
       <div id="sheetBody"></div>
     </div>
   </div>
 
   <!-- הודעה קצרה שמופיעה לרגע בתחתית -->
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
 
   <!-- קובץ לבחירת גיבוי לטעינה (מוסתר, נפתח מכפתור בהגדרות) -->
   <input type="file" id="importFile" accept="application/json,.json" class="hidden">

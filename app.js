@@ -28,13 +28,15 @@ const KEYS = { cfg: 'kadmin.cfg', cache: 'kadmin.cache', draft: 'kadmin.draft', 
 const SITE_RECIPES_URL = 'https://itaynavama-bengi.github.io/itays-kitechen/recipes.js';
 const EDITOR_URL = 'https://itaynavama-bengi.github.io/itays-kitechen/editor.html';   // עורך המתכונים הקיים באתר
 
-// סוגי הערות
+// סוגי הערות. ico = שם האייקון (מוגדרים ב-index.html), short = שם קצר לכפתור
 const TYPES = {
-  idea:    { icon: '💡', label: 'רעיון' },
-  insight: { icon: '🔍', label: 'תובנה' },
-  add:     { icon: '➕', label: 'להוסיף לאתר' },
-  insta:   { icon: '📸', label: 'פוסט לאינסטגרם' },
+  idea:    { ico: 'idea',    label: 'רעיון',          short: 'רעיון' },
+  insight: { ico: 'insight', label: 'תובנה',          short: 'תובנה' },
+  add:     { ico: 'add',     label: 'להוסיף לאתר',    short: 'להוסיף' },
+  insta:   { ico: 'insta',   label: 'פוסט לאינסטגרם', short: 'אינסטגרם' },
 };
+// מצייר אייקון מתוך הספרייה שב-index.html
+const ico = (name, cls) => `<svg class="i ${cls || ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
 // קריאה וכתיבה לזיכרון של הדפדפן, בלי לקרוס אם הוא חסום
 function lsGet(key, fallback) {
@@ -194,6 +196,7 @@ function setSync(state) {
   const b = document.getElementById('syncBtn');
   b.className = 'sync ' + (state === 'ok' ? '' : state);
   b.title = { ok: 'מסונכרן עם GitHub', pending: 'שומר…', error: 'שגיאת סנכרון - לחץ לנסות שוב', local: 'שמור רק במכשיר הזה' }[state];
+  document.getElementById('syncLabel').textContent = { ok: 'מסונכרן', pending: 'שומר…', error: 'שגיאה', local: 'במכשיר' }[state];
 }
 
 // =========================================================
@@ -222,8 +225,24 @@ function closeSheet() {
   sheetState = null;
 }
 
-function fmtDate(iso) {
-  return iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+// "לפני 3 שעות", "אתמול", ואחרי שבוע - תאריך
+function fmtWhen(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const min = Math.round((Date.now() - d.getTime()) / 60000);
+  if (min < 1) return 'הרגע';
+  if (min < 60) return `לפני ${min} דק׳`;
+  const hours = Math.round(min / 60);
+  if (hours < 24) return hours === 1 ? 'לפני שעה' : `לפני ${hours} שעות`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return days === 1 ? 'אתמול' : `לפני ${days} ימים`;
+  return d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' });
+}
+
+// מספר הכרטיס: לפי סדר היצירה (#001 הוא הרעיון הראשון שנכתב)
+function ticketNo(id) {
+  const order = S.journal.slice().sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+  return '#' + String(order.findIndex(j => j.id === id) + 1).padStart(3, '0');
 }
 
 // שמות המתכונים באתר - להצעות בשדה "קשור למתכון". אם נכשל, פשוט אין הצעות.
@@ -249,38 +268,60 @@ const recipeDatalist = () => `<datalist id="recipeList">${recipeNames.map(n => `
 function render() {
   if (!S) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  // מספר הרעיונות הממתינים מופיע כתג על לשונית "רעיונות"
   const waiting = S.journal.filter(j => j.status !== 'done').length;
-  document.getElementById('appSub').textContent = waiting ? `${waiting} רעיונות מחכים לטיפול` : '';
+  const badge = document.getElementById('badge');
+  badge.textContent = waiting; badge.hidden = !waiting;
   const view = document.getElementById('view');
   view.innerHTML = tab === 'ideas' ? viewIdeas() : tab === 'settings' ? viewSettings() : viewHome();
 }
 
 // ---------- בית ----------
+// "המסילה": הרעיונות הממתינים תלויים כמו כרטיסים במטבח, והישן ביותר ראשון
 function viewHome() {
-  const waiting = S.journal.filter(j => j.status !== 'done').length;
-  const done = S.journal.filter(j => j.status === 'done').length;
-  let html = `<h2>שלום איתי 👋</h2>
-  <div class="stats">
-    <div class="stat"><b>${waiting}</b><span>מחכים לטיפול</span></div>
-    <div class="stat"><b>${done}</b><span>טופלו</span></div>
-    <div class="stat"><b>${S.journal.length}</b><span>סה"כ</span></div>
-  </div>`;
+  const all = S.journal.slice().sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+  const waitingList = all.filter(j => j.status !== 'done');
+  const done = all.length - waitingList.length;
+
+  const stubs = waitingList.slice(0, 8).map(j => {
+    const t = TYPES[j.type] || TYPES.idea;
+    return `<button class="stub" data-act="goto" data-to="ideas">
+      <div class="s-top">${ico(t.ico, 'sm')}<span class="s-no">${ticketNo(j.id)}</span></div>
+      <div class="s-text">${esc(j.text)}</div></button>`;
+  }).join('');
+
+  let html = `<section class="pass">
+    <div class="pass-head">
+      <h1 class="page-title">המסילה</h1>
+      <div class="pass-count"><b>${waitingList.length}</b><span>ממתינים לטיפול</span></div>
+    </div>
+    <div class="rail-bar"></div>
+    ${waitingList.length
+      ? `<div class="stubs">${stubs}</div>`
+      : `<div class="pass-empty"><b>המסילה ריקה</b>${all.length ? 'הכול טופל. אפשר לכתוב רעיון חדש.' : 'עוד לא כתבת כלום. הרעיון הראשון יתלה כאן.'}</div>`}
+    <div class="pass-foot"><span><b>${done}</b> טופלו</span><span><b>${all.length}</b> בסך הכול</span></div>
+  </section>
+  <button class="btn block cta" data-act="goto" data-to="ideas">${ico('plus')}כתוב רעיון חדש</button>`;
+
   html += hasRemote()
-    ? `<div class="card"><b>✅ מחובר ל-GitHub.</b><div class="muted">מה שאתה כותב כאן נשמר בענן, ו-Claude רואה אותו בשיחה הבאה.</div></div>`
-    : `<div class="card"><b>📱 עובד רק במכשיר הזה.</b><div class="muted">כדי שהנתונים יישמרו בענן ו-Claude יוכל לקרוא אותם, חבר את האפליקציה בהגדרות.</div>
-       <button class="btn ghost small" style="margin-top:10px" data-act="goto" data-to="settings">⚙️ להגדרות החיבור</button></div>`;
-  html += `<button class="btn block" data-act="goto" data-to="ideas">💡 כתוב רעיון, תובנה או פוסט חדשים</button>
-  <h3>כלים</h3>
-  <a class="card tool" href="${EDITOR_URL}" target="_blank" rel="noopener">
-    <b>✏️ עורך המתכונים</b> <span class="tag ok">זמין</span>
-    <div class="muted">נפתח בחלון חדש. אחרי העריכה מורידים את הקובץ ומעבירים אותו אליי, ואני מעלה לאתר באישורך.</div></a>
-  <div class="card"><b>💡 רעיונות, תובנות ופוסטים</b> <span class="tag ok">זמין</span>
-    <div class="muted">כותבים כאן, ו-Claude עובר על הכול בשיחה הבאה: מציע, מתקן ומכין טיוטות של פוסטים. התשובות שלו מופיעות מתחת לכל פריט.</div></div>
-  <h3>בקרוב</h3>
-  <div class="card soon"><b>📢 ניהול הודעות האתר</b> <span class="tag">שלב 2</span></div>
-  <div class="card soon"><b>📖 עריכת מתכונים בתוך האפליקציה</b> <span class="tag">שלב 3</span></div>
-  <div class="card soon"><b>📸 לוח פוסטים לאינסטגרם</b> <span class="tag">שלב 4</span>
-    <div class="muted">בינתיים אפשר לכתוב כאן רעיון לפוסט (בחר "פוסט לאינסטגרם").</div></div>`;
+    ? `<div class="link-strip"><i class="led"></i><span>מחובר ל-GitHub. מה שנכתב כאן מחכה ל-Claude בשיחה הבאה.</span></div>`
+    : `<div class="link-strip local"><i class="led"></i><span>עובד רק במכשיר הזה.</span><a href="#" data-act="goto" data-to="settings">חבר ל-GitHub</a></div>`;
+
+  html += `<div class="section-label">תחנות</div>
+  <div class="stations">
+    <a class="station live" href="${EDITOR_URL}" target="_blank" rel="noopener">
+      <span class="s-state on">זמין</span><span class="s-ico">${ico('pencil')}</span>
+      <b>עורך המתכונים</b><small>נפתח בחלון חדש. אחרי העריכה מורידים את הקובץ ומעבירים אותו ל-Claude להעלאה.</small></a>
+    <button class="station live" data-act="goto" data-to="ideas">
+      <span class="s-state on">זמין</span><span class="s-ico">${ico('idea')}</span>
+      <b>רעיונות ותובנות</b><small>כותבים כאן, ו-Claude עובר על הכול בשיחה הבאה ומשאיר תגובה.</small></button>
+    <div class="station soon"><span class="s-state">שלב 2</span><span class="s-ico">${ico('megaphone')}</span>
+      <b>הודעות האתר</b><small>הוספה ועריכה של ההודעות שמופיעות באתר.</small></div>
+    <div class="station soon"><span class="s-state">שלב 3</span><span class="s-ico">${ico('book')}</span>
+      <b>עורך בתוך האפליקציה</b><small>עריכת מתכונים והעלאת תמונות, בלי קבצים להעברה.</small></div>
+    <div class="station soon"><span class="s-state">שלב 4</span><span class="s-ico">${ico('insta')}</span>
+      <b>פוסטים לאינסטגרם</b><small>בינתיים: כתוב רעיון מסוג "אינסטגרם", ו-Claude יכין טיוטה.</small></div>
+  </div>`;
   return html;
 }
 
@@ -288,82 +329,104 @@ function viewHome() {
 /* כל הערה נשמרת ב-data.json תחת journal, ונשלחת ל-GitHub כמו כל השאר.
    כשאיתי חוזר לשיחה, Claude קורא את ההערות החדשות, מציע שינויים לאישור,
    ואחרי הביצוע מסמן "טופל" וכותב ב-reply מה נעשה. */
-function typeChips(selected, act) {
-  return `<div class="chips">${Object.entries(TYPES).map(([k, t]) =>
-    `<button type="button" class="chip ${selected === k ? 'on' : ''}" data-act="${act}" data-type="${k}">${t.icon} ${t.label}</button>`).join('')}</div>`;
+
+// בחירת סוג (רעיון / תובנה / להוסיף לאתר / אינסטגרם)
+function typeSeg(selected, act) {
+  return `<div class="seg-types" role="group" aria-label="סוג">${Object.entries(TYPES).map(([k, t]) =>
+    `<button type="button" class="${selected === k ? 'on' : ''}" data-act="${act}" data-type="${k}" aria-pressed="${selected === k}">${ico(t.ico)}<span>${t.short}</span></button>`).join('')}</div>`;
+}
+
+// כרטיס אחד ברשימה
+function ticketHtml(j) {
+  const t = TYPES[j.type] || TYPES.idea;
+  const isDone = j.status === 'done';
+  return `<article class="ticket ${isDone ? 'done' : ''}">
+    <header class="t-head">
+      <span class="t-no">${ticketNo(j.id)}</span>
+      <span class="t-type">${ico(t.ico, 'sm')}${t.label}</span>
+      <span class="t-when">${esc(fmtWhen(j.at))}</span>
+    </header>
+    <div class="t-body">
+      <p class="t-text">${esc(j.text)}</p>
+      ${j.recipe ? `<span class="t-recipe">${ico('book', 'sm')}${esc(j.recipe)}</span>` : ''}
+    </div>
+    ${j.reply ? `<div class="t-note"><b>תגובת Claude</b>${esc(j.reply)}</div>` : ''}
+    <div class="t-actions">
+      ${isDone ? `<button class="btn ghost small" data-act="reopenIdea" data-id="${j.id}">${ico('undo', 'sm')}החזר לטיפול</button>`
+               : `<button class="btn ghost small" data-act="editIdea" data-id="${j.id}">${ico('pencil', 'sm')}עריכה</button>`}
+      <button class="btn ghost small warn" data-act="delIdea" data-id="${j.id}">${ico('trash', 'sm')}מחיקה</button>
+    </div>
+    ${isDone ? `<span class="stamp">טופל</span>` : ''}
+  </article>`;
 }
 
 function viewIdeas() {
   const all = S.journal.slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   const waiting = all.filter(j => j.status !== 'done').length;
+  const done = all.length - waiting;
   const list = all.filter(j => filter === 'all' || (filter === 'done' ? j.status === 'done' : j.status !== 'done'));
-  let html = `<h2>רעיונות ותובנות</h2>
-  <div class="card">
-    ${typeChips(draft.type, 'draftType')}
-    <label class="field"><span>מה עלה לך?</span>
-    <textarea id="i-text" placeholder="למשל: להוסיף לאתר מתכון לחומוס, או: בפסנג'ון כדאי להוסיף יותר כוסברה">${esc(draft.text)}</textarea></label>
-    <label class="field"><span>קשור למתכון (לא חובה)</span>
-    <input type="text" id="i-recipe" list="recipeList" value="${esc(draft.recipe)}" placeholder="בחר מהרשימה או הקלד">${recipeDatalist()}</label>
-    <button class="btn block" data-act="addIdea">💾 שמור</button>
-    <div class="muted" style="margin-top:8px">הרעיונות נשמרים ב-GitHub. בשיחה הבאה עם Claude הוא יעבור עליהם, יציע שינויים לאישורך, ויסמן כל רעיון שטופל.</div>
-  </div>
-  <div class="chips">
-    <button class="chip ${filter === 'waiting' ? 'on' : ''}" data-act="filter" data-f="waiting">🟡 מחכים (${waiting})</button>
-    <button class="chip ${filter === 'done' ? 'on' : ''}" data-act="filter" data-f="done">✅ טופלו</button>
-    <button class="chip ${filter === 'all' ? 'on' : ''}" data-act="filter" data-f="all">הכל</button>
-  </div>`;
-  if (!list.length) html += `<div class="empty">${all.length ? 'אין כאן כלום בסינון הזה' : 'עוד אין רעיונות. כתוב את הראשון למעלה 👆'}</div>`;
-  for (const j of list) {
-    const t = TYPES[j.type] || TYPES.idea;
-    const isDone = j.status === 'done';
-    html += `<div class="card idea">
-      <div class="row wrap"><span class="tag type">${t.icon} ${t.label}</span>
-        <span class="tag ${isDone ? 'ok' : 'warn'}">${isDone ? '✅ טופל' : '🟡 מחכה'}</span>
-        <span class="muted grow"><bdi dir="ltr">${esc(fmtDate(j.at))}</bdi>${j.recipe ? ' · ' + esc(j.recipe) : ''}</span></div>
-      <div class="itext">${esc(j.text)}</div>
-      ${j.reply ? `<div class="ireply"><b>Claude:</b> ${esc(j.reply)}</div>` : ''}
-      <div class="actions">
-        ${isDone ? `<button class="btn ghost small" data-act="reopenIdea" data-id="${j.id}">↩️ החזר לטיפול</button>`
-                 : `<button class="btn ghost small" data-act="editIdea" data-id="${j.id}">✏️ עריכה</button>`}
-        <button class="btn ghost small" data-act="delIdea" data-id="${j.id}">🗑️ מחיקה</button>
+  const emptyText = all.length
+    ? (filter === 'done' ? ['עוד אין כרטיסים שטופלו', 'כש-Claude יטפל ברעיון, הוא יופיע כאן עם חותמת.'] : ['אין כרטיסים ממתינים', 'הכול טופל.'])
+    : ['עוד אין רעיונות', 'כתוב את הראשון בכרטיס החדש.'];
+
+  return `<h1 class="page-title">רעיונות ותובנות</h1>
+  <p class="lede">כותבים כאן. Claude עובר על הכול בשיחה הבאה, מציע מה לעשות, ומשאיר תגובה מתחת לכל כרטיס.</p>
+  <div class="ideas-layout">
+    <div class="composer"><div class="paper">
+      <div class="paper-title">כרטיס חדש</div>
+      ${typeSeg(draft.type, 'draftType')}
+      <label class="field"><span>מה עלה לך?</span>
+        <textarea id="i-text" placeholder="למשל: להוסיף לאתר מתכון לחומוס, או: בפסנג'ון כדאי להוסיף יותר כוסברה">${esc(draft.text)}</textarea></label>
+      <label class="field"><span>קשור למתכון (לא חובה)</span>
+        <input type="text" id="i-recipe" list="recipeList" value="${esc(draft.recipe)}" placeholder="בחר מהרשימה או הקלד">${recipeDatalist()}</label>
+      <button class="btn block" data-act="addIdea">שמור</button>
+      <p class="hint">הכרטיס נשמר מיד. Claude יראה אותו בשיחה הבאה, ויציע שינויים לאישורך.</p>
+    </div></div>
+    <div class="list-col">
+      <div class="filters" role="group" aria-label="סינון">
+        <button class="${filter === 'waiting' ? 'on' : ''}" data-act="filter" data-f="waiting">ממתינים<span class="n">${waiting}</span></button>
+        <button class="${filter === 'done' ? 'on' : ''}" data-act="filter" data-f="done">טופלו<span class="n">${done}</span></button>
+        <button class="${filter === 'all' ? 'on' : ''}" data-act="filter" data-f="all">הכול<span class="n">${all.length}</span></button>
       </div>
-    </div>`;
-  }
-  return html;
+      ${list.length ? `<div class="tickets">${list.map(ticketHtml).join('')}</div>` : `<div class="empty"><b>${emptyText[0]}</b>${emptyText[1]}</div>`}
+    </div>
+  </div>`;
 }
 
 // ---------- הגדרות ----------
 function viewSettings() {
-  return `<h2>הגדרות וסנכרון</h2>
-  <div class="card">
-    <div class="row"><b class="grow">חיבור ל-GitHub</b><span class="tag ${hasRemote() ? 'ok' : ''}">${hasRemote() ? 'מחובר' : 'לא מחובר'}</span></div>
-    <div class="muted" style="margin:6px 0 12px">החיבור גורם לנתונים להישמר בענן, כך שהם זמינים מכל מכשיר וגם ל-Claude. המפתח נשמר רק במכשיר הזה.</div>
+  return `<h1 class="page-title">הגדרות וסנכרון</h1>
+  <p class="lede">החיבור ל-GitHub שומר את הנתונים בענן, כך שהם זמינים מכל מכשיר וגם ל-Claude.</p>
+  <section class="panel">
+    <div class="row"><h3 class="grow">חיבור ל-GitHub</h3>
+      <span class="status-pill ${hasRemote() ? '' : 'off'}"><i class="led"></i>${hasRemote() ? 'מחובר' : 'לא מחובר'}</span></div>
+    <p class="muted">המפתח נשמר רק במכשיר הזה.</p>
     <label class="field"><span>שם המשתמש ב-GitHub</span><input type="text" class="ltr" id="c-owner" value="${esc(cfg.owner)}"></label>
     <label class="field"><span>שם המאגר הפרטי</span><input type="text" class="ltr" id="c-repo" value="${esc(cfg.repo)}"></label>
     <label class="field"><span>מפתח גישה (token)</span><input type="password" class="ltr" id="c-token" value="${esc(cfg.token)}" placeholder="github_pat_..." autocomplete="off"></label>
     <div class="row wrap">
-      <button class="btn grow" data-act="connect">🔌 חבר ובדוק</button>
+      <button class="btn grow" data-act="connect">${ico('plug')}חבר ובדוק</button>
       ${hasRemote() ? `<button class="btn ghost" data-act="disconnect">נתק</button>` : ''}
     </div>
-  </div>
-  <details class="help card"><summary>📖 איך יוצרים מפתח גישה? (פעם אחת)</summary>
+  </section>
+  <details class="help panel"><summary>איך יוצרים מפתח גישה? (פעם אחת)</summary>
     <ol>
-      <li>נכנסים ל-GitHub, ואז: תמונת הפרופיל ← Settings ← Developer settings ← Personal access tokens ← <b>Fine-grained tokens</b> ← Generate new token.</li>
-      <li>שם: <code>kitchen-admin</code>. תוקף: שנה.</li>
-      <li>ב-Repository access בוחרים <b>Only select repositories</b> ובוחרים את מאגר הנתונים הפרטי בלבד.</li>
-      <li>ב-Permissions ← Repository permissions: <b>Contents</b> ← Read and write.</li>
-      <li>לוחצים Generate token, מעתיקים את המפתח, ומדביקים אותו בשדה למעלה.</li>
+      <li><span>נכנסים ל-GitHub: תמונת הפרופיל ← Settings ← Developer settings ← Personal access tokens ← <b>Fine-grained tokens</b> ← Generate new token.</span></li>
+      <li><span>שם: <code>kitchen-admin</code>. תוקף: שנה.</span></li>
+      <li><span>ב-Repository access בוחרים <b>Only select repositories</b>, ואת מאגר הנתונים הפרטי בלבד.</span></li>
+      <li><span>ב-Permissions ← Repository permissions: <b>Contents</b> ← Read and write.</span></li>
+      <li><span>לוחצים Generate token, מעתיקים את המפתח, ומדביקים אותו בשדה למעלה.</span></li>
     </ol>
-    <div class="muted">חשוב: את המפתח לא שולחים לאף אחד, גם לא ל-Claude.</div>
+    <p class="muted" style="margin:0">את המפתח לא שולחים לאף אחד, גם לא ל-Claude.</p>
   </details>
-  <div class="card">
-    <b>גיבוי</b>
-    <div class="muted" style="margin:6px 0 12px">קובץ עם כל הנתונים, לשמירה אצלך. (הנתונים גם נשמרים ב-GitHub עם היסטוריה מלאה.)</div>
+  <section class="panel">
+    <h3>גיבוי</h3>
+    <p class="muted">קובץ עם כל הנתונים, לשמירה אצלך. הנתונים גם נשמרים ב-GitHub, עם היסטוריה מלאה.</p>
     <div class="row wrap">
-      <button class="btn ghost grow" data-act="export">⬇️ שמור גיבוי</button>
-      <button class="btn ghost grow" data-act="import">⬆️ טען גיבוי</button>
+      <button class="btn ghost grow" data-act="export">${ico('down')}שמור גיבוי</button>
+      <button class="btn ghost grow" data-act="import">${ico('up')}טען גיבוי</button>
     </div>
-  </div>`;
+  </section>`;
 }
 
 // ---------- חלון עריכת רעיון ----------
@@ -371,11 +434,13 @@ function renderSheet() {
   if (!sheetState) return;
   const j = S.journal.find(x => x.id === sheetState.id);
   if (!j) { closeSheet(); return; }
-  openSheet(`<h2 style="clear:both">עריכת רעיון</h2>
-    ${typeChips(sheetState.type, 'sheetType')}
+  openSheet(`<div class="paper">
+    <div class="paper-title">עריכת כרטיס ${ticketNo(j.id)}</div>
+    ${typeSeg(sheetState.type, 'sheetType')}
     <label class="field"><span>הטקסט</span><textarea id="e-text">${esc(sheetState.text)}</textarea></label>
     <label class="field"><span>קשור למתכון (לא חובה)</span><input type="text" id="e-recipe" list="recipeList" value="${esc(sheetState.recipe)}">${recipeDatalist()}</label>
-    <button class="btn block" data-act="saveEdit">💾 שמור שינויים</button>`);
+    <button class="btn block" data-act="saveEdit">שמור שינויים</button>
+  </div>`);
 }
 
 // =========================================================
