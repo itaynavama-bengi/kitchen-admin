@@ -26,12 +26,14 @@ let recipeNames = [];       // שמות המתכונים באתר (להצעות 
 
 const KEYS = { cfg: 'kadmin.cfg', cache: 'kadmin.cache', draft: 'kadmin.draft', recipes: 'kadmin.recipeNames' };
 const SITE_RECIPES_URL = 'https://itaynavama-bengi.github.io/itays-kitechen/recipes.js';
+const EDITOR_URL = 'https://itaynavama-bengi.github.io/itays-kitechen/editor.html';   // עורך המתכונים הקיים באתר
 
 // סוגי הערות
 const TYPES = {
   idea:    { icon: '💡', label: 'רעיון' },
   insight: { icon: '🔍', label: 'תובנה' },
   add:     { icon: '➕', label: 'להוסיף לאתר' },
+  insta:   { icon: '📸', label: 'פוסט לאינסטגרם' },
 };
 
 // קריאה וכתיבה לזיכרון של הדפדפן, בלי לקרוס אם הוא חסום
@@ -267,12 +269,18 @@ function viewHome() {
     ? `<div class="card"><b>✅ מחובר ל-GitHub.</b><div class="muted">מה שאתה כותב כאן נשמר בענן, ו-Claude רואה אותו בשיחה הבאה.</div></div>`
     : `<div class="card"><b>📱 עובד רק במכשיר הזה.</b><div class="muted">כדי שהנתונים יישמרו בענן ו-Claude יוכל לקרוא אותם, חבר את האפליקציה בהגדרות.</div>
        <button class="btn ghost small" style="margin-top:10px" data-act="goto" data-to="settings">⚙️ להגדרות החיבור</button></div>`;
-  html += `<button class="btn block" data-act="goto" data-to="ideas">💡 כתוב רעיון או תובנה חדשים</button>
-  <h3>מה יהיה באפליקציה</h3>
-  <div class="card"><b>💡 רעיונות ותובנות</b> <span class="tag ok">זמין</span><div class="muted">רעיונות, תובנות ודברים להוסיף לאתר - Claude עובר עליהם ומציע מה לעשות.</div></div>
-  <div class="card soon"><b>📢 הודעות באתר</b> <span class="tag">בקרוב</span></div>
-  <div class="card soon"><b>📖 עריכת מתכונים</b> <span class="tag">בקרוב</span></div>
-  <div class="card soon"><b>📸 תכנון פוסטים לאינסטגרם</b> <span class="tag">בקרוב</span></div>`;
+  html += `<button class="btn block" data-act="goto" data-to="ideas">💡 כתוב רעיון, תובנה או פוסט חדשים</button>
+  <h3>כלים</h3>
+  <a class="card tool" href="${EDITOR_URL}" target="_blank" rel="noopener">
+    <b>✏️ עורך המתכונים</b> <span class="tag ok">זמין</span>
+    <div class="muted">נפתח בחלון חדש. אחרי העריכה מורידים את הקובץ ומעבירים אותו אליי, ואני מעלה לאתר באישורך.</div></a>
+  <div class="card"><b>💡 רעיונות, תובנות ופוסטים</b> <span class="tag ok">זמין</span>
+    <div class="muted">כותבים כאן, ו-Claude עובר על הכול בשיחה הבאה: מציע, מתקן ומכין טיוטות של פוסטים. התשובות שלו מופיעות מתחת לכל פריט.</div></div>
+  <h3>בקרוב</h3>
+  <div class="card soon"><b>📢 ניהול הודעות האתר</b> <span class="tag">שלב 2</span></div>
+  <div class="card soon"><b>📖 עריכת מתכונים בתוך האפליקציה</b> <span class="tag">שלב 3</span></div>
+  <div class="card soon"><b>📸 לוח פוסטים לאינסטגרם</b> <span class="tag">שלב 4</span>
+    <div class="muted">בינתיים אפשר לכתוב כאן רעיון לפוסט (בחר "פוסט לאינסטגרם").</div></div>`;
   return html;
 }
 

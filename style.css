@@ -165,6 +165,8 @@ input.ltr { direction: ltr; text-align: left; }
 }
 
 .empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+a.card.tool { display: block; text-decoration: none; color: inherit; }
+a.card.tool:active { transform: scale(.99); }
 .soon { opacity: .6; }
 
 /* ---------- רשימת רעיונות ---------- */
